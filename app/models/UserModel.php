@@ -20,4 +20,62 @@ class UserModel {
         }
         return false;
     }
+
+    public function all() {
+        $pdo = $this->db->getConnection();
+        $stmt = $pdo->prepare("SELECT username, role FROM users ORDER BY username ASC");
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    public function findById($username) {
+        $pdo = $this->db->getConnection();
+        $stmt = $pdo->prepare("SELECT username, role FROM users WHERE username = :username LIMIT 1");
+        $stmt->bindValue(':username', $username, PDO::PARAM_STR);
+        $stmt->execute();
+        return $stmt->fetch();
+    }
+
+    public function create($username, $password, $role) {
+        try {
+            $pdo = $this->db->getConnection();
+            $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+            $stmt = $pdo->prepare("INSERT INTO users (username, password, role) VALUES (:username, :password, :role)");
+            $stmt->bindValue(':username', $username, PDO::PARAM_STR);
+            $stmt->bindValue(':password', $hashedPassword, PDO::PARAM_STR);
+            $stmt->bindValue(':role', $role, PDO::PARAM_STR);
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            return false;
+        }
+    }
+
+    public function update($username, $role, $password = null) {
+        try {
+            $pdo = $this->db->getConnection();
+            if ($password !== null && $password !== '') {
+                $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+                $stmt = $pdo->prepare("UPDATE users SET password = :password, role = :role WHERE username = :username");
+                $stmt->bindValue(':password', $hashedPassword, PDO::PARAM_STR);
+            } else {
+                $stmt = $pdo->prepare("UPDATE users SET role = :role WHERE username = :username");
+            }
+            $stmt->bindValue(':username', $username, PDO::PARAM_STR);
+            $stmt->bindValue(':role', $role, PDO::PARAM_STR);
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            return false;
+        }
+    }
+
+    public function delete($username) {
+        try {
+            $pdo = $this->db->getConnection();
+            $stmt = $pdo->prepare("DELETE FROM users WHERE username = :username");
+            $stmt->bindValue(':username', $username, PDO::PARAM_STR);
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            return false;
+        }
+    }
 }
